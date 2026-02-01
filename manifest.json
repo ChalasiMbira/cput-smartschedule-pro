@@ -1,21 +1,21 @@
 {
     "name": "CPUT Student Schedule",
     "short_name": "CPUT Schedule",
-    "description": "Official CPUT student schedule app with smart features",
-    "start_url": "/",
+    "description": "Official CPUT student schedule app with offline support",
+    "start_url": "./index.html",
     "display": "standalone",
     "background_color": "#003366",
     "theme_color": "#003366",
     "orientation": "portrait",
     "icons": [
         {
-            "src": "icons/icon-192.png",
+            "src": "./icons/icon-192.png",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "any maskable"
         },
         {
-            "src": "icons/icon-512.png",
+            "src": "./icons/icon-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any maskable"

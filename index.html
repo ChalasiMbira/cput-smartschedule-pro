@@ -350,5 +350,28 @@
     
     <!-- JavaScript -->
     <script src="app.js"></script>
+    
+    <!-- Service Worker Registration (ADDED FOR OFFLINE SUPPORT) -->
+    <script>
+        // Register Service Worker for PWA and offline support
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(function(registration) {
+                        console.log('Service Worker registered with scope:', registration.scope);
+                    })
+                    .catch(function(error) {
+                        console.log('Service Worker registration failed:', error);
+                    });
+            });
+        }
+        
+        // Check if app is running as PWA
+        window.addEventListener('load', function() {
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                console.log('Running as PWA');
+            }
+        });
+    </script>
 </body>
 </html>
