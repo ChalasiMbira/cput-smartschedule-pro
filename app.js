@@ -1,4 +1,4 @@
-// CPUT SmartSchedule - Professional Edition
+// CPUT SmartSchedule - Main Application
 class CPUTSmartSchedule {
     constructor() {
         this.init();
@@ -107,6 +107,7 @@ class CPUTSmartSchedule {
         this.updateTimeAndGreeting();
         this.loadFromStorage();
         this.checkOnlineStatus();
+        this.checkServiceWorker();
     }
 
     bindEvents() {
@@ -712,9 +713,16 @@ class CPUTSmartSchedule {
             this.showToast('Working offline.', 'warning');
         });
     }
+
+    checkServiceWorker() {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+            console.log('✅ Service Worker is controlling this page');
+            this.showToast('App is ready for offline use', 'success');
+        }
+    }
 }
 
 // Initialize app when page loads
 document.addEventListener('DOMContentLoaded', () => {
     window.app = new CPUTSmartSchedule();
-});
+});Networks', 'Database Systems', 'Software Engineering', 

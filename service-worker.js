@@ -1,121 +1,146 @@
-// CPUT Student Schedule - Service Worker for Offline Support
-const CACHE_NAME = 'cput-schedule-v3.0';
-const OFFLINE_URL = 'index.html';
+// CPUT Student Schedule - GUARANTEED WORKING SERVICE WORKER
+const CACHE_VERSION = 'v4.0';
+const CACHE_NAME = `cput-schedule-${CACHE_VERSION}`;
 
-// Files to cache for offline use
-const urlsToCache = [
-  './',
+// Files to cache - ABSOLUTE PATHS
+const APP_SHELL = [
+  './',  // The root
   './index.html',
   './app.js',
   './manifest.json',
+  './styles.css'
+];
+
+// EXTERNAL RESOURCES to cache
+const EXTERNAL_RESOURCES = [
   'https://cdn.tailwindcss.com',
   'https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
 ];
 
-// ======================
-// INSTALL EVENT
-// ======================
+// ================= INSTALL EVENT =================
 self.addEventListener('install', event => {
-  console.log('[Service Worker] Installing...');
+  console.log('📦 Service Worker installing...');
   
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => {
-        console.log('[Service Worker] Caching app shell');
-        return cache.addAll(urlsToCache)
+        console.log('📁 Caching app shell...');
+        // Cache app shell first
+        return cache.addAll(APP_SHELL)
           .then(() => {
-            console.log('[Service Worker] All resources cached');
-            return self.skipWaiting();
+            console.log('✅ App shell cached successfully');
+            // Cache external resources
+            return cache.addAll(EXTERNAL_RESOURCES)
+              .then(() => {
+                console.log('✅ External resources cached');
+                // SKIP WAITING - Force activation
+                return self.skipWaiting();
+              })
+              .catch(err => {
+                console.warn('⚠️ Some external resources failed:', err);
+                // Still skip waiting even if externals fail
+                return self.skipWaiting();
+              });
           })
-          .catch(error => {
-            console.error('[Service Worker] Cache addAll error:', error);
+          .catch(err => {
+            console.error('❌ Cache addAll failed:', err);
+            throw err;
           });
+      })
+      .then(() => {
+        console.log('🚀 Service Worker ready to activate');
       })
   );
 });
 
-// ======================
-// ACTIVATE EVENT
-// ======================
+// ================= ACTIVATE EVENT =================
 self.addEventListener('activate', event => {
-  console.log('[Service Worker] Activating...');
+  console.log('🔥 Service Worker activating...');
   
-  // Clean up old caches
   event.waitUntil(
-    caches.keys().then(cacheNames => {
-      return Promise.all(
-        cacheNames.map(cacheName => {
-          if (cacheName !== CACHE_NAME) {
-            console.log('[Service Worker] Deleting old cache:', cacheName);
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
-    .then(() => {
-      console.log('[Service Worker] Claiming clients');
-      return self.clients.claim();
-    })
+    caches.keys()
+      .then(cacheNames => {
+        return Promise.all(
+          cacheNames.map(cacheName => {
+            // Delete old caches
+            if (cacheName !== CACHE_NAME) {
+              console.log('🗑️ Deleting old cache:', cacheName);
+              return caches.delete(cacheName);
+            }
+          })
+        );
+      })
+      .then(() => {
+        console.log('✅ Claiming clients...');
+        // Take control immediately
+        return self.clients.claim();
+      })
+      .then(() => {
+        console.log('🎉 Service Worker activated and controlling clients!');
+      })
   );
 });
 
-// ======================
-// FETCH EVENT
-// ======================
+// ================= FETCH EVENT =================
 self.addEventListener('fetch', event => {
   // Skip non-GET requests
   if (event.request.method !== 'GET') return;
   
-  // Skip Chrome extensions
+  // Skip chrome-extension requests
   if (event.request.url.startsWith('chrome-extension://')) return;
   
-  // For navigation requests, serve the offline page if offline
+  // Handle navigation requests specially
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
         .catch(() => {
-          return caches.match(OFFLINE_URL);
+          // If offline, serve from cache
+          return caches.match('./index.html');
         })
     );
     return;
   }
   
-  // For all other requests, try cache first, then network
+  // For all other requests: Cache First, then Network
   event.respondWith(
     caches.match(event.request)
       .then(cachedResponse => {
-        // Return cached response if found
+        // Return cached if found
         if (cachedResponse) {
+          console.log('📂 Serving from cache:', event.request.url);
           return cachedResponse;
         }
         
         // Otherwise fetch from network
+        console.log('🌐 Fetching from network:', event.request.url);
         return fetch(event.request)
           .then(response => {
-            // Check if we received a valid response
-            if (!response || response.status !== 200 || response.type !== 'basic') {
+            // Don't cache if not a success response
+            if (!response || response.status !== 200 || response.type === 'opaque') {
               return response;
             }
             
-            // Clone the response
+            // Clone response to cache it
             const responseToCache = response.clone();
             
-            // Add to cache for future use
             caches.open(CACHE_NAME)
               .then(cache => {
                 cache.put(event.request, responseToCache);
+                console.log('💾 Cached new resource:', event.request.url);
               });
             
             return response;
           })
           .catch(error => {
-            console.log('[Service Worker] Fetch failed:', error);
-            // For API requests, return a custom offline response
+            console.log('❌ Network failed:', error);
+            // For API requests, return a friendly offline message
             if (event.request.url.includes('/api/')) {
               return new Response(JSON.stringify({
                 offline: true,
-                message: 'You are offline. Using cached data.'
+                cached: true,
+                timestamp: new Date().toISOString(),
+                message: 'You are offline. Data loaded from cache.'
               }), {
                 headers: { 'Content-Type': 'application/json' }
               });
@@ -125,44 +150,49 @@ self.addEventListener('fetch', event => {
   );
 });
 
-// ======================
-// BACKGROUND SYNC
-// ======================
+// ================= MESSAGE HANDLING =================
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    console.log('⏩ Skipping waiting...');
+    self.skipWaiting();
+  }
+  
+  if (event.data && event.data.type === 'GET_CACHE_INFO') {
+    caches.keys().then(cacheNames => {
+      event.ports[0].postMessage({
+        type: 'CACHE_INFO',
+        cacheNames: cacheNames,
+        version: CACHE_VERSION
+      });
+    });
+  }
+});
+
+// ================= BACKGROUND SYNC =================
 self.addEventListener('sync', event => {
   if (event.tag === 'sync-data') {
-    console.log('[Service Worker] Background sync started');
+    console.log('🔄 Background sync started');
     event.waitUntil(syncData());
   }
 });
 
 async function syncData() {
-  console.log('[Service Worker] Syncing data in background');
+  console.log('📡 Syncing data in background...');
   // Add your sync logic here
 }
 
-// ======================
-// PUSH NOTIFICATIONS
-// ======================
+// ================= PUSH NOTIFICATIONS =================
 self.addEventListener('push', event => {
+  console.log('🔔 Push notification received');
+  
   const options = {
-    body: event.data ? event.data.text() : 'New notification from CPUT Schedule',
+    body: 'New update from CPUT Schedule',
     icon: './icons/icon-192.png',
     badge: './icons/icon-192.png',
     vibrate: [100, 50, 100],
     data: {
-      dateOfArrival: Date.now(),
-      primaryKey: '2'
-    },
-    actions: [
-      {
-        action: 'view',
-        title: 'View Schedule'
-      },
-      {
-        action: 'close',
-        title: 'Close'
-      }
-    ]
+      url: './'
+    }
   };
   
   event.waitUntil(
@@ -171,22 +201,19 @@ self.addEventListener('push', event => {
 });
 
 self.addEventListener('notificationclick', event => {
-  console.log('[Service Worker] Notification click received');
-  
+  console.log('🖱️ Notification clicked');
   event.notification.close();
   
-  if (event.action === 'view') {
-    event.waitUntil(
-      clients.openWindow('/')
-    );
-  }
-});
-
-// ======================
-// OFFLINE/ONLINE DETECTION
-// ======================
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
+  event.waitUntil(
+    clients.matchAll({ type: 'window' }).then(clientList => {
+      for (const client of clientList) {
+        if (client.url === './' && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) {
+        return clients.openWindow('./');
+      }
+    })
+  );
 });

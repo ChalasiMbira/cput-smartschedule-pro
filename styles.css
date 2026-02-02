@@ -26,12 +26,23 @@
     animation: spin 1s linear infinite;
 }
 
-/* Responsive adjustments */
-@media (max-width: 640px) {
-    .glass {
-        border-radius: 0;
-        max-width: 100%;
-    }
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #003366;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #001A33;
 }
 
 /* Print styles */
@@ -43,5 +54,14 @@
     
     button, .nav-item, .status-bar {
         display: none !important;
+    }
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+    .glass {
+        max-width: 100%;
+        margin: 0;
+        border-radius: 0;
     }
 }

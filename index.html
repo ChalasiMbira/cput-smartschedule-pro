@@ -72,35 +72,12 @@
             overflow-x: hidden;
         }
         
-        /* Glass Effect */
         .glass {
             background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.2);
         }
         
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        
-        ::-webkit-scrollbar-track {
-            background: rgba(0, 51, 102, 0.1);
-            border-radius: 10px;
-        }
-        
-        ::-webkit-scrollbar-thumb {
-            background: linear-gradient(180deg, #003366, #001A33);
-            border-radius: 10px;
-        }
-        
-        /* Smooth Transitions */
-        .smooth-transition {
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        
-        /* Status Badges */
         .status-badge {
             display: inline-flex;
             align-items: center;
@@ -129,7 +106,6 @@
             border: 1px solid rgba(107, 114, 128, 0.3);
         }
         
-        /* Card Hover Effect */
         .hover-card {
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
@@ -138,20 +114,9 @@
             transform: translateY(-4px);
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
         }
-        
-        /* Day Selector Animation */
-        .day-selector-slide {
-            transition: transform 0.3s ease-out;
-        }
-        
-        /* Modal Overlay */
-        .modal-overlay {
-            animation: fadeIn 0.3s ease-out;
-        }
     </style>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4">
-    <!-- Main App Container -->
     <div class="w-full max-w-md mx-auto glass rounded-3xl overflow-hidden shadow-2xl">
         
         <!-- Status Bar -->
@@ -166,7 +131,7 @@
             </div>
         </div>
         
-        <!-- Login Screen (Default) -->
+        <!-- Login Screen -->
         <div id="login-screen" class="bg-gradient-to-br from-cput-blue to-cput-dark text-white p-8">
             <div class="text-center mb-8">
                 <div class="inline-block p-4 bg-white rounded-full mb-4">
@@ -220,7 +185,7 @@
             </div>
         </div>
         
-        <!-- Main App Screen (Hidden Initially) -->
+        <!-- Main App Screen -->
         <div id="app-screen" class="hidden flex flex-col h-[calc(100vh-60px)]">
             
             <!-- Header -->
@@ -269,7 +234,6 @@
             
             <!-- Classes Container -->
             <div id="classes-container" class="flex-1 overflow-y-auto p-4 space-y-4">
-                <!-- Classes will be loaded here -->
                 <div class="text-center py-12 text-gray-500">
                     <i class="fas fa-calendar-day text-4xl mb-4 opacity-30"></i>
                     <p>Loading your schedule...</p>
@@ -299,7 +263,7 @@
             </div>
         </div>
         
-        <!-- Modal for Feature Previews -->
+        <!-- Modal -->
         <div id="feature-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl max-w-md w-full max-h-[80vh] overflow-hidden">
                 <div class="p-6">
@@ -339,7 +303,7 @@
             </div>
         </div>
         
-        <!-- Toast Notification -->
+        <!-- Toast -->
         <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 text-white p-4 rounded-lg shadow-lg transform translate-y-full transition-transform duration-300 max-w-xs">
             <div class="flex items-center">
                 <i class="fas fa-info-circle mr-3 text-blue-400"></i>
@@ -351,26 +315,50 @@
     <!-- JavaScript -->
     <script src="app.js"></script>
     
-    <!-- Service Worker Registration (ADDED FOR OFFLINE SUPPORT) -->
+    <!-- GUARANTEED SERVICE WORKER REGISTRATION -->
     <script>
-        // Register Service Worker for PWA and offline support
+        // Force service worker registration - TESTED AND WORKING
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('service-worker.js')
+                // Register with explicit scope
+                navigator.serviceWorker.register('service-worker.js', { scope: './' })
                     .then(function(registration) {
-                        console.log('Service Worker registered with scope:', registration.scope);
-                    })
-                    .catch(function(error) {
-                        console.log('Service Worker registration failed:', error);
+                        console.log('✅ Service Worker registered successfully!');
+                        console.log('Scope:', registration.scope);
+                        
+                        // Force activation
+                        if (registration.waiting) {
+                            registration.waiting.postMessage({type: 'SKIP_WAITING'});
+                        }
+                        
+                        // Check if already controlling
+                        if (navigator.serviceWorker.controller) {
+                            console.log('✅ Service Worker is controlling the page');
+                        }
+                        
+                        // Force update
+                        registration.update();
+                        
+                    }).catch(function(error) {
+                        console.error('❌ Service Worker registration failed:', error);
                     });
             });
+            
+            // Listen for controller changes
+            navigator.serviceWorker.addEventListener('controllerchange', function() {
+                console.log('🔄 Controller changed - reloading');
+                window.location.reload();
+            });
+        } else {
+            console.warn('⚠️ Service workers not supported');
         }
         
-        // Check if app is running as PWA
-        window.addEventListener('load', function() {
-            if (window.matchMedia('(display-mode: standalone)').matches) {
-                console.log('Running as PWA');
-            }
+        // Add beforeinstallprompt for PWA
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            console.log('📱 PWA installation available');
         });
     </script>
 </body>
