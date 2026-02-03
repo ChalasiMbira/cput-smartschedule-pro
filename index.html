@@ -1,21 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-version="2.0.0-prod">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CPUT Student Schedule | Smart Campus</title>
+    <title>CPUT SmartSchedule | Official Campus App</title>
     
-    <!-- PWA Configuration -->
+    <!-- PWA METADATA -->
     <meta name="theme-color" content="#003366">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./icons/icon-192.png">
     
-    <!-- Fonts & Icons -->
+    <!-- FONTS & ICONS -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Tailwind CSS -->
+    <!-- TAILWIND CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -38,21 +39,6 @@
                     fontFamily: {
                         'poppins': ['Poppins', 'sans-serif'],
                         'inter': ['Inter', 'sans-serif']
-                    },
-                    animation: {
-                        'slide-up': 'slideUp 0.3s ease-out',
-                        'fade-in': 'fadeIn 0.5s ease-out',
-                        'pulse-glow': 'pulse 2s infinite'
-                    },
-                    keyframes: {
-                        slideUp: {
-                            'from': { transform: 'translateY(20px)', opacity: '0' },
-                            'to': { transform: 'translateY(0)', opacity: '1' }
-                        },
-                        fadeIn: {
-                            'from': { opacity: '0' },
-                            'to': { opacity: '1' }
-                        }
                     }
                 }
             }
@@ -60,73 +46,43 @@
     </script>
     
     <style>
-        * {
-            -webkit-tap-highlight-color: transparent;
-            -webkit-font-smoothing: antialiased;
-        }
-        
-        body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-        
-        .glass {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        
-        .status-badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-        }
-        
-        .status-current {
-            background-color: rgba(16, 185, 129, 0.1);
-            color: #10B981;
-            border: 1px solid rgba(16, 185, 129, 0.3);
-        }
-        
-        .status-upcoming {
-            background-color: rgba(59, 130, 246, 0.1);
-            color: #3B82F6;
-            border: 1px solid rgba(59, 130, 246, 0.3);
-        }
-        
-        .status-completed {
-            background-color: rgba(107, 114, 128, 0.1);
-            color: #6B7280;
-            border: 1px solid rgba(107, 114, 128, 0.3);
-        }
-        
-        .hover-card {
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        
-        .hover-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-        }
+        * { -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4">
+<body class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-600 to-purple-700">
+    
+    <!-- Install Prompt -->
+    <div id="installPrompt" class="hidden fixed bottom-4 left-4 right-4 bg-white rounded-xl shadow-2xl p-4 z-50 border border-cput-blue max-w-md mx-auto">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center">
+                <div class="w-12 h-12 bg-cput-blue/10 rounded-lg flex items-center justify-center mr-3">
+                    <i class="fas fa-download text-cput-blue text-xl"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-cput-blue">Install CPUT Schedule</h4>
+                    <p class="text-sm text-gray-600">Add to home screen for full offline access</p>
+                </div>
+            </div>
+            <div class="flex space-x-2">
+                <button id="installLater" class="px-4 py-2 text-gray-600">Later</button>
+                <button id="installApp" class="px-4 py-2 bg-cput-blue text-white rounded-lg">Install</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
     <div class="w-full max-w-md mx-auto glass rounded-3xl overflow-hidden shadow-2xl">
         
         <!-- Status Bar -->
         <div class="bg-cput-dark text-white px-4 py-2 flex justify-between items-center text-sm">
             <div class="flex items-center space-x-2">
-                <i class="fas fa-wifi"></i>
+                <i class="fas fa-wifi" id="wifi-icon"></i>
                 <span id="connection-status">Online</span>
             </div>
             <div class="flex items-center space-x-2">
-                <span id="current-time">12:00</span>
+                <span id="current-time">--:--</span>
                 <i class="fas fa-battery-full"></i>
             </div>
         </div>
@@ -137,11 +93,10 @@
                 <div class="inline-block p-4 bg-white rounded-full mb-4">
                     <i class="fas fa-graduation-cap text-4xl text-cput-blue"></i>
                 </div>
-                <h1 class="text-3xl font-bold mb-2">CPUT Student Schedule</h1>
+                <h1 class="text-3xl font-bold mb-2">CPUT SmartSchedule</h1>
                 <p class="text-cput-light opacity-90">Your Personal Campus Assistant</p>
                 <div class="mt-2 text-sm text-cput-gold">
-                    <i class="fas fa-shield-alt mr-1"></i>
-                    Secure & Verified
+                    <i class="fas fa-shield-alt mr-1"></i> Secure & Verified
                 </div>
             </div>
             
@@ -149,30 +104,30 @@
                 <label class="block text-sm font-medium mb-3">Enter Your Group Number</label>
                 <input type="text" id="student-group" 
                        class="w-full p-4 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 focus:outline-none focus:border-cput-gold focus:ring-2 focus:ring-cput-gold/30 transition text-center text-lg font-medium"
-                       placeholder="e.g., IT2023-456, ENG24-123">
-                <p class="text-xs text-white/60 mt-2 text-center">Demo groups: IT2023-456, ENG24-123, BUS24-789</p>
+                       placeholder="e.g., IT2023-456">
+                <p class="text-xs text-white/60 mt-2 text-center">Demo: IT2023-456, ENG24-123, BUS24-789</p>
             </div>
             
-            <button id="login-btn" class="w-full bg-gradient-to-r from-cput-gold to-yellow-500 text-cput-dark font-bold py-4 rounded-xl hover:shadow-lg transform hover:-translate-y-1 transition duration-300 mb-6">
+            <button id="login-btn" class="w-full bg-gradient-to-r from-cput-gold to-yellow-500 text-cput-dark font-bold py-4 rounded-xl hover:shadow-lg transition mb-6">
                 <i class="fas fa-sign-in-alt mr-2"></i>Access My Schedule
             </button>
             
             <!-- Feature Icons -->
             <div class="grid grid-cols-3 gap-4 text-center">
                 <div class="feature-icon" data-feature="schedule">
-                    <div class="w-12 h-12 mx-auto bg-white/10 rounded-xl flex items-center justify-center mb-2 hover:bg-white/20 transition cursor-pointer">
+                    <div class="w-12 h-12 mx-auto bg-white/10 rounded-xl flex items-center justify-center mb-2 cursor-pointer">
                         <i class="fas fa-calendar-alt text-xl text-cput-gold"></i>
                     </div>
-                    <span class="text-xs">Smart Schedule</span>
+                    <span class="text-xs">Schedule</span>
                 </div>
                 <div class="feature-icon" data-feature="notifications">
-                    <div class="w-12 h-12 mx-auto bg-white/10 rounded-xl flex items-center justify-center mb-2 hover:bg-white/20 transition cursor-pointer">
+                    <div class="w-12 h-12 mx-auto bg-white/10 rounded-xl flex items-center justify-center mb-2 cursor-pointer">
                         <i class="fas fa-bell text-xl text-cput-gold"></i>
                     </div>
-                    <span class="text-xs">Notifications</span>
+                    <span class="text-xs">Alerts</span>
                 </div>
                 <div class="feature-icon" data-feature="analytics">
-                    <div class="w-12 h-12 mx-auto bg-white/10 rounded-xl flex items-center justify-center mb-2 hover:bg-white/20 transition cursor-pointer">
+                    <div class="w-12 h-12 mx-auto bg-white/10 rounded-xl flex items-center justify-center mb-2 cursor-pointer">
                         <i class="fas fa-chart-line text-xl text-cput-gold"></i>
                     </div>
                     <span class="text-xs">Analytics</span>
@@ -181,7 +136,7 @@
             
             <div class="mt-8 text-center text-xs text-white/50">
                 <p>Powered by CPUT Digital Campus Initiative</p>
-                <p class="mt-1">Works offline • No app download required</p>
+                <p class="mt-1">100% Offline Capable • Install as App</p>
             </div>
         </div>
         
@@ -192,16 +147,22 @@
             <div class="bg-gradient-to-r from-cput-blue to-cput-dark text-white p-6">
                 <div class="flex justify-between items-center">
                     <div>
-                        <h2 class="text-xl font-bold" id="greeting">Good Morning!</h2>
-                        <p class="text-sm opacity-90" id="student-info">Student Group: --</p>
+                        <h2 class="text-xl font-bold" id="greeting">Welcome!</h2>
+                        <p class="text-sm opacity-90" id="student-info">Group: --</p>
                         <div class="flex items-center mt-2">
                             <span class="px-3 py-1 bg-white/10 rounded-full text-xs">
                                 <i class="fas fa-calendar-day mr-1"></i>
                                 <span id="current-date">Today</span>
                             </span>
+                            <span id="sync-status" class="ml-2 px-2 py-1 bg-green-500/20 text-green-300 rounded-full text-xs hidden">
+                                <i class="fas fa-sync-alt mr-1"></i> Synced
+                            </span>
                         </div>
                     </div>
-                    <div>
+                    <div class="flex items-center space-x-2">
+                        <button id="refresh-data" class="text-white/70 hover:text-white p-2 rounded-full hover:bg-white/10 transition" title="Refresh">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
                         <button id="logout-btn" class="text-white/70 hover:text-white p-2 rounded-full hover:bg-white/10 transition">
                             <i class="fas fa-sign-out-alt text-lg"></i>
                         </button>
@@ -214,29 +175,28 @@
                 <button id="prev-day" class="p-2 text-gray-600 hover:text-cput-blue transition">
                     <i class="fas fa-chevron-left"></i>
                 </button>
-                
                 <div class="flex-1 overflow-hidden">
-                    <div id="day-slider" class="flex transition-transform duration-300">
-                        <!-- Days will be dynamically added here -->
-                    </div>
+                    <div id="day-slider" class="flex transition-transform duration-300"></div>
                 </div>
-                
                 <button id="next-day" class="p-2 text-gray-600 hover:text-cput-blue transition">
                     <i class="fas fa-chevron-right"></i>
                 </button>
             </div>
             
-            <!-- Current Day Indicator -->
+            <!-- Current Day -->
             <div class="bg-cput-light px-4 py-2 text-center">
-                <h3 class="font-bold text-cput-blue" id="current-day-title">Monday's Classes</h3>
-                <p class="text-xs text-gray-600" id="current-day-date">Loading schedule...</p>
+                <h3 class="font-bold text-cput-blue" id="current-day-title">Schedule</h3>
+                <p class="text-xs text-gray-600" id="current-day-date">Loading...</p>
+                <p id="offline-notice" class="text-xs text-yellow-600 mt-1 hidden">
+                    <i class="fas fa-wifi-slash mr-1"></i> Offline Mode
+                </p>
             </div>
             
             <!-- Classes Container -->
             <div id="classes-container" class="flex-1 overflow-y-auto p-4 space-y-4">
                 <div class="text-center py-12 text-gray-500">
                     <i class="fas fa-calendar-day text-4xl mb-4 opacity-30"></i>
-                    <p>Loading your schedule...</p>
+                    <p>Enter your group number to begin</p>
                 </div>
             </div>
             
@@ -265,7 +225,7 @@
         
         <!-- Modal -->
         <div id="feature-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl max-w-md w-full max-h-[80vh] overflow-hidden">
+            <div class="bg-white rounded-2xl max-w-md w-full">
                 <div class="p-6">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-xl font-bold text-cput-blue" id="modal-title">Feature</h3>
@@ -275,20 +235,15 @@
                     </div>
                     <div class="mb-6">
                         <div id="modal-icon" class="w-16 h-16 mx-auto mb-4 bg-cput-blue/10 rounded-full flex items-center justify-center">
-                            <i class="fas fa-calendar-alt text-2xl text-cput-blue"></i>
+                            <i class="fas fa-info-circle text-2xl text-cput-blue"></i>
                         </div>
                         <p class="text-gray-600 text-center" id="modal-description">
                             Feature description will appear here
                         </p>
                     </div>
-                    <div class="flex space-x-3">
-                        <button class="flex-1 py-3 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition">
-                            Learn More
-                        </button>
-                        <button class="flex-1 py-3 bg-cput-blue text-white rounded-lg font-medium hover:bg-cput-dark transition">
-                            Got It
-                        </button>
-                    </div>
+                    <button id="modal-got-it" class="w-full py-3 bg-cput-blue text-white rounded-lg font-medium">
+                        Got It
+                    </button>
                 </div>
             </div>
         </div>
@@ -299,67 +254,55 @@
                 <div class="w-16 h-16 mx-auto mb-4">
                     <div class="w-full h-full border-4 border-cput-blue border-t-transparent rounded-full animate-spin"></div>
                 </div>
-                <p class="text-gray-700 font-medium">Loading SmartSchedule...</p>
+                <p class="text-gray-700 font-medium" id="loading-message">Loading...</p>
             </div>
         </div>
         
         <!-- Toast -->
         <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 text-white p-4 rounded-lg shadow-lg transform translate-y-full transition-transform duration-300 max-w-xs">
             <div class="flex items-center">
-                <i class="fas fa-info-circle mr-3 text-blue-400"></i>
-                <p class="text-sm" id="toast-message">Notification</p>
+                <i class="fas fa-info-circle mr-3"></i>
+                <p class="text-sm" id="toast-message">Message</p>
             </div>
         </div>
     </div>
     
-    <!-- JavaScript -->
+    <!-- App Scripts -->
     <script src="app.js"></script>
     
-    <!-- GUARANTEED SERVICE WORKER REGISTRATION -->
+    <!-- PWA Installation -->
     <script>
-        // Force service worker registration - TESTED AND WORKING
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', function() {
-                // Register with explicit scope
-                navigator.serviceWorker.register('service-worker.js', { scope: './' })
-                    .then(function(registration) {
-                        console.log('✅ Service Worker registered successfully!');
-                        console.log('Scope:', registration.scope);
-                        
-                        // Force activation
-                        if (registration.waiting) {
-                            registration.waiting.postMessage({type: 'SKIP_WAITING'});
-                        }
-                        
-                        // Check if already controlling
-                        if (navigator.serviceWorker.controller) {
-                            console.log('✅ Service Worker is controlling the page');
-                        }
-                        
-                        // Force update
-                        registration.update();
-                        
-                    }).catch(function(error) {
-                        console.error('❌ Service Worker registration failed:', error);
-                    });
-            });
-            
-            // Listen for controller changes
-            navigator.serviceWorker.addEventListener('controllerchange', function() {
-                console.log('🔄 Controller changed - reloading');
-                window.location.reload();
-            });
-        } else {
-            console.warn('⚠️ Service workers not supported');
-        }
-        
-        // Add beforeinstallprompt for PWA
         let deferredPrompt;
+        const installPrompt = document.getElementById('installPrompt');
+        const installAppBtn = document.getElementById('installApp');
+        const installLaterBtn = document.getElementById('installLater');
+        
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             deferredPrompt = e;
-            console.log('📱 PWA installation available');
+            setTimeout(() => installPrompt.classList.remove('hidden'), 3000);
         });
+        
+        installAppBtn.addEventListener('click', () => {
+            installPrompt.classList.add('hidden');
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then((choice) => {
+                deferredPrompt = null;
+            });
+        });
+        
+        installLaterBtn.addEventListener('click', () => {
+            installPrompt.classList.add('hidden');
+        });
+        
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(reg => console.log('✅ Service Worker registered'))
+                    .catch(err => console.log('❌ Service Worker failed:', err));
+            });
+        }
     </script>
 </body>
 </html>
